@@ -6,8 +6,9 @@ A Docker development image containing the toolchain used by the
 provides the same Linux build environment for local development and CI without
 installing the 6502 toolchain on the host.
 
-The published image currently targets `linux/amd64`. Docker Desktop can run it
-through emulation on ARM hosts by passing `--platform linux/amd64`.
+The build and publishing workflow targets `linux/amd64` and `linux/arm64`.
+Once a multi-platform image is published, Docker selects the host architecture
+automatically. Existing published tags may still contain only `linux/amd64`.
 
 ## Included tools
 
@@ -71,12 +72,6 @@ docker run --rm \
   make
 ```
 
-On an ARM host, add this option:
-
-```shell
---platform linux/amd64
-```
-
 ## Open an interactive shell
 
 ```shell
@@ -110,7 +105,8 @@ this repository; point it at a checkout of the rosco_6502 sources with:
 make shell PROJECT=/path/to/rosco_6502
 ```
 
-Override the local image name or target platform when necessary:
+The local build defaults to the Docker host architecture. Override the image
+name or target platform when necessary:
 
 ```shell
 make image IMAGE=my-toolchain:dev PLATFORM=linux/amd64
@@ -126,15 +122,12 @@ cc65 is built from a pinned commit,
 sources (its `generic` macro package predates other features they use). Update
 the pin only after checking that the firmware still assembles.
 
-vasm and vlink are only published upstream as rolling tarballs and are
-therefore not pinned; likewise, packages from the Ubuntu archive are resolved
-when the image is built. Use a published image digest when byte-for-byte
-repeatability is required. Dependency updates are verified by the smoke-test
-job.
+vasm and vlink are built from pinned Git mirror commits. Ubuntu packages are
+resolved when the image is built; use a published image digest for reproducibility.
 
 ## CI and publishing
 
-GitHub Actions builds and smoke-tests every pull request. Pushes to `main` and
+GitHub Actions builds and smoke-tests both architectures on native runners for every pull request. Pushes to `main` and
 tags matching `v*` are published after the test job succeeds.
 
 Publishing requires these repository secrets:

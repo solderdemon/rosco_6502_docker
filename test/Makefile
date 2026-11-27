@@ -24,6 +24,7 @@ vasm_features.o: vasm_features.asm
 
 vasm_features.bin: vasm_features.o
 	vlink -brawbin1 -Ttext $(START_ADDR) -Mvasm_features.sym -o $@ $<
+	test -s $@
 
 clean:
 	$(RM) *.o *.bin *.hex *.lst *.sym *.map *.dis

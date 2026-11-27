@@ -11,13 +11,11 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # used by the rosco_6502 firmware when `--feature string_escapes` is active,
 # while releases older than this commit lack features the firmware needs.
 #
-# vasm and vlink are only published upstream as rolling tarballs, so they
-# cannot be pinned to a revision here.  Use a published image digest when
-# byte-for-byte repeatability is required.
+# Pin source mirrors because the upstream tarball server may be unavailable.
 ENV CC65_REPO=https://github.com/cc65/cc65.git \
     CC65_REF=75d43ef88e3780696158545bb0baf25bbec16147 \
-    VASM_URL=http://sun.hasenbraten.de/vasm/release/vasm.tar.gz \
-    VLINK_URL=http://sun.hasenbraten.de/vlink/release/vlink.tar.gz \
+    VASM_REF=572f546d0f62e46f71dda830cd6a62e3fffdc6dd \
+    VLINK_REF=47a7f70278d41b1892c0a8a168c5a5bf17ca8c60 \
     STAGE=/opt/stage
 
 RUN apt-get update \
@@ -39,8 +37,8 @@ RUN git clone "${CC65_REPO}" /tmp/cc65 \
     && rm -rf /tmp/cc65
 
 # vasm: the 6502 backend in both oldstyle and std syntax, plus vobjdump.
-RUN mkdir -p /tmp/vasm \
-    && curl -fsSL "${VASM_URL}" | tar -xz -C /tmp/vasm --strip-components=1 \
+RUN git clone https://github.com/retro-vault/vasm.git /tmp/vasm \
+    && git -C /tmp/vasm checkout --detach "${VASM_REF}" \
     && make -C /tmp/vasm CPU=6502 SYNTAX=oldstyle \
     && make -C /tmp/vasm CPU=6502 SYNTAX=std \
     && install -D -m 0755 /tmp/vasm/vasm6502_oldstyle "${STAGE}/usr/local/bin/vasm6502_oldstyle" \
@@ -49,8 +47,9 @@ RUN mkdir -p /tmp/vasm \
     && rm -rf /tmp/vasm
 
 # vlink: the linker used by the vasm-based firmware and software builds.
-RUN mkdir -p /tmp/vlink \
-    && curl -fsSL "${VLINK_URL}" | tar -xz -C /tmp/vlink --strip-components=1 \
+RUN git clone https://github.com/retro-vault/vlink.git /tmp/vlink \
+    && git -C /tmp/vlink checkout --detach "${VLINK_REF}" \
+    && mkdir -p /tmp/vlink/objects \
     && make -C /tmp/vlink \
     && install -D -m 0755 /tmp/vlink/vlink "${STAGE}/usr/local/bin/vlink" \
     && rm -rf /tmp/vlink

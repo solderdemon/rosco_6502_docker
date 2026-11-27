@@ -1,11 +1,11 @@
 IMAGE ?= rosco-6502-toolchain:local
-PLATFORM ?= linux/amd64
+PLATFORM ?=
 PROJECT ?= $(CURDIR)
 
 .PHONY: image shell smoke test
 
 image:
-	docker build --platform "$(PLATFORM)" --tag "$(IMAGE)" .
+	docker build $(if $(PLATFORM),--platform "$(PLATFORM)") --tag "$(IMAGE)" .
 
 shell: image
 	docker run --rm --interactive --tty \
